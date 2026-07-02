@@ -1,0 +1,55 @@
+version: '3.8'
+
+services:
+  # Database Service (PostgreSQL)
+  db:
+    image: postgres:15-alpine
+    container_name: pii_detector_db
+    restart: always
+    environment:
+      POSTGRES_USER: postgres
+      POSTGRES_PASSWORD: postgrespassword
+      POSTGRES_DB: pii_detector
+    ports:
+      - "5432:5432"
+    volumes:
+      - pgdata:/var/lib/postgresql/data
+
+  # FastAPI Backend Service
+  backend:
+    build:
+      context: ./backend
+      dockerfile: Dockerfile
+    container_name: pii_detector_backend
+    restart: always
+    environment:
+      - DATABASE_URL=postgresql://postgres:postgrespassword@db:5432/pii_detector
+      - SECRET_KEY=sih_hackathon_super_secret_key_2026_antigravity
+      # Tesseract inside Linux container is available on the path
+      - TESSERACT_CMD=tesseract
+    ports:
+      - "8000:8000"
+    volumes:
+      - backend_uploads:/workspace/uploads
+      - backend_redacted:/workspace/redacted
+      - backend_reports:/workspace/reports
+    depends_on:
+      - db
+
+  # React Frontend Service
+  frontend:
+    build:
+      context: ./frontend
+      dockerfile: Dockerfile
+    container_name: pii_detector_frontend
+    restart: always
+    ports:
+      - "80:80"
+    depends_on:
+      - backend
+
+volumes:
+  pgdata:
+  backend_uploads:
+  backend_redacted:
+  backend_reports:
